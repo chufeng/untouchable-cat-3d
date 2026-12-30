@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>摸不到的猫 | CatOS: 404 Touch Not Found</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 屏幕抓痕惩罚遮罩 -->
+      <div id="scratch-overlay" class="scratch-overlay hidden" aria-hidden="true">
+        <div class="scratch-line s1"></div>
+        <div class="scratch-line s2"></div>
+        <div class="scratch-line s3"></div>
+        <div class="scratch-warning">⚠️ 喷水过多触发哈气飞扑！(-4.0s)</div>
+      </div>
+
+      <!-- 顶部精简锚定 HUD（遵循 game-ui-ux：把 80%+ 屏幕留给 3D 舞台） -->
+      <header class="hud-top">
+        <!-- 左上：角色关卡切换胶囊 -->
+        <div class="corner-left">
+          <div class="stage-pill">
+            <span class="cat-badge-dot">🐾</span>
+            <span id="level-title" class="level-title">Lv.1 大橘为重</span>
+          </div>
+          <nav class="level-tabs" id="level-tabs" aria-label="关卡选择">
+            <button class="lvl-btn active" data-level="0">橘猫</button>
+            <button class="lvl-btn" data-level="1">奶牛</button>
+            <button class="lvl-btn" data-level="2">黑猫</button>
+            <button class="lvl-btn" data-level="3">🧸 沙盒</button>
+          </nav>
+        </div>
+
+        <!-- 顶中：拟物玩具倒计时 + 血压/记仇双迷你条 -->
+        <div class="center-clock" id="timer-card">
+          <div class="clock-main">
+            <span class="clock-icon" aria-hidden="true">⏱️</span>
+            <span id="timer-value" class="timer-value">35.0s</span>
+          </div>
+          <div class="meters-strip">
+            <div class="meter-chip" title="铲屎官血压">
+              <span class="m-lbl">💢 血压</span>
+              <div class="bar-bg"><div id="bp-fill" class="bar-fill bp"></div></div>
+            </div>
+            <div class="meter-chip" title="猫咪喷水记仇值">
+              <span class="m-lbl">⚡ 记仇</span>
+              <div class="bar-bg"><div id="aggro-fill" class="bar-fill aggro"></div></div>
+            </div>
+          </div>
+          <!-- 仅当底层代码道具生效时浮现的紧凑状态芯片 -->
+          <div id="kernel-chip" class="kernel-chip hidden">
+            <span class="dot" id="kernel-dot"></span>
+            <span id="kernel-state">eat_food.exe 运行中</span>
+          </div>
+        </div>
+
+        <!-- 右上：三枚轻盈拟物圆钮 -->
+        <div class="corner-right">
+          <button id="tip-toggle-btn" class="round-btn active" title="显示/隐藏玩法攻略" aria-label="玩法攻略">💡</button>
+          <button id="sound-btn" class="round-btn" title="音效开关" aria-label="音效开关">🔊</button>
+          <button id="reset-btn" class="round-btn" title="重开本关 (R)" aria-label="重开本关">🔄</button>
+        </div>
+      </header>
+
+      <!-- 猫咪头顶跟随浮层：漫画表情符号 + 部位反应胶囊 + 抽象挑衅 + CPU死机报错 -->
+      <div id="cat-floating-ui" class="cat-floating-ui">
+        <div id="error-popup" class="error-popup hidden">
+          <div class="err-bar"><span>⚠️ CatOS Kernel Panic</span><span>[X]</span></div>
+          <div id="error-code" class="err-body">FATAL: mouth_vs_whisker_deadlock!</div>
+          <div class="err-cta">🔥 CPU 过载硬直！快点击狂摸！！</div>
+        </div>
+        <div id="taunt-bubble" class="taunt-bubble hidden">休想碰本喵的肉垫！</div>
+        <div class="reaction-row">
+          <span id="emote-pop" class="emote-pop hidden">💢</span>
+          <div id="evade-badge" class="evade-badge hidden">🐾 缩爪藏胸口</div>
+        </div>
+      </div>
+
+      <!-- 狂暴吸猫 Fever Time 进度条 -->
+      <div id="fever-banner" class="fever-banner hidden">
+        <div class="fever-title">💖 抓到了！！来回顺毛狂撸这只小猫！！</div>
+        <div class="fever-bar-bg">
+          <div id="fever-bar-fill" class="fever-bar-fill"></div>
+        </div>
+        <div id="fever-sub" class="fever-sub">呼噜呼噜爽度: 0%</div>
+      </div>
+
+      <!-- 底部拟物道具键帽托盘 -->
+      <footer class="hud-bottom">
+        <div id="mission-tip" class="mission-tip">
+          💡 <b>试探真猫反应</b>：摸爪会<b>缩手</b>、摸头会<b>低头压飞机耳</b>、摸腰会<b>收腰躲手</b>、摸尾会<b>卷收贴身</b>、摸背会<b>伏地成猫饼</b>！组合道具卡死底层代码趁硬直摸它！
+        </div>
+
+        <div class="props-dock" id="props-dock">
+          <button class="prop-btn" data-prop="kibble" id="prop-kibble">
+            <span class="hotkey">1</span>
+            <span class="count-pill" id="cnt-kibble">×3</span>
+            <span class="prop-icon">🐟</span>
+            <span class="prop-name">冻干猫粮</span>
+            <span class="prop-code">eat.exe</span>
+          </button>
+
+          <button class="prop-btn" data-prop="wipe" id="prop-wipe">
+            <span class="hotkey">2</span>
+            <span class="count-pill" id="cnt-wipe">×2</span>
+            <span class="prop-icon">🧻</span>
+            <span class="prop-name">湿纸巾</span>
+            <span class="prop-code">wipe.exe</span>
+          </button>
+
+          <button class="prop-btn" data-prop="spray" id="prop-spray">
+            <span class="hotkey">3</span>
+            <span class="count-pill" id="cnt-spray">×2</span>
+            <span class="prop-icon">💦</span>
+            <span class="prop-name">喷水壶</span>
+            <span class="prop-code">freeze.exe</span>
+          </button>
+
+          <button class="prop-btn" data-prop="tape" id="prop-tape">
+            <span class="hotkey">4</span>
+            <span class="count-pill" id="cnt-tape">×1</span>
+            <span class="prop-icon">⭕</span>
+            <span class="prop-name">红胶带圈</span>
+            <span class="prop-code">trap.exe</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- 结算弹窗（带焦点锁定与高对比度卡片） -->
+      <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+          <div id="result-badge" class="result-badge">VICTORY // 成功吸猫</div>
+          <h2 id="result-title">终于撸到这只小猫了！！</h2>
+          <p id="result-desc">你在倒计时结束前成功卡死了 CatOS 的底层代码。</p>
+          <div class="stats-grid" id="result-stats"></div>
+          <div class="modal-actions">
+            <button id="modal-retry-btn" class="secondary-btn">再撸一次</button>
+            <button id="modal-next-btn" class="primary-btn">挑战下一只 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

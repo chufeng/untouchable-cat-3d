@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+# 未使用的未绑骨中间模型（运行时加载 cat_h35_rigged.glb）
+public/models/cat_h35.glb
